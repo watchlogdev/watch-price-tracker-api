@@ -14,7 +14,7 @@ The **Watchlog Watch Price Tracker API** manages a watchlist of watches: add a r
 - **Change Alerts and Checks** — Target price, drop alerts, check interval, or pause.
 - **Check the Price Now** — Asks for a check right away (1 credit), at most once per 5 minutes; earlier calls return the product unchanged.
 - **Stop Tracking a Watch** — Removes the product and its price history.
-- **Plan and Remaining Credits** — Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month, the credits each alert email costs, the days of history you can read and, on the free plan, the API and MCP requests left this month.
+- **Plan and Remaining Credits** — Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month, the credits each alert email costs, the days of history you can read, and the API and MCP requests made this month out of the plan's.
 
 Use it for watch price monitoring, dealer stock sourcing, collection valuation and investment dashboards.
 
@@ -60,7 +60,7 @@ pip install requests        # Python
 
 ## Track a Watch
 
-Adds a watch to your watchlist: a model by its reference number (126610LN), priced at the lowest asking price among the current listings that match its filters, with how many there are as stock; or one listing by its id (id49860660) or its link, priced at its asking price until it's sold. A model can be narrowed to a condition (new: new or unworn; used: pre-owned) and to where its sellers are (a region: europe, north-america, asia-pacific, middle-east; or one country: us, de, it, uk, fr, ch, es, nl, be, at, pl, jp, hk, sg, ae, ca, au), written after its reference with colons, condition first: 126610LN:new, 126610LN:used:europe, 5711/1A-010:de. Prices differ between new and pre-owned watches, and between regions (taxes, import duties, shipping), so a filtered model compares like with like. Each combination is its own watch, with its own price and history; a listing takes no filters. The first check runs in the background within seconds (checking is true until then): poll GET /products/{id}, or send wait: true to get the answer once it's done (up to 45 seconds). Each price check of a tracked product costs 1 credit; a product checked daily uses about 30 credits a month. Each alert email costs 20 credits on the free plan, 10 with credit packs, 10 on Starter, 3 on Pro, 1 on Business; without enough credits, the alert isn't sent. Without credits the product is added and its first check waits. What the watch market answers shows on the product (last_error), never as an error here. Adding a product you already track returns it unchanged, with status 200.
+Adds a watch to your watchlist: a model by its reference number (126610LN), priced at the lowest asking price among the current listings that match its filters, with how many there are as stock; or one listing by its id (id49860660) or its link, priced at its asking price until it's sold. A model can be narrowed to a condition (new: new or unworn; used: pre-owned) and to where its sellers are (a region: europe, north-america, asia-pacific, middle-east; or one country: us, de, it, uk, fr, ch, es, nl, be, at, pl, jp, hk, sg, ae, ca, au), written after its reference with colons, condition first: 126610LN:new, 126610LN:used:europe, 5711/1A-010:de. Prices differ between new and pre-owned watches, and between regions (taxes, import duties, shipping), so a filtered model compares like with like. Each combination is its own watch, with its own price and history; a listing takes no filters. The first check runs in the background within seconds (checking is true until then): poll GET /products/{id}, or send wait: true to get the answer once it's done (up to 45 seconds). Each price check of a tracked product costs 1 credit; a product checked daily uses about 30 credits a month. Each alert email costs 60 credits on the free plan, 20 with credit packs, 10 on Starter, 3 on Pro, 1 on Business; without enough credits, the alert isn't sent. Without credits the product is added and its first check waits. What the watch market answers shows on the product (last_error), never as an error here. Adding a product you already track returns it unchanged, with status 200.
 
 `POST https://www.watchlog.dev/api/v1/products` · **1 credit per price check** · [API reference](https://www.watchlog.dev/docs)
 
@@ -72,7 +72,7 @@ Adds a watch to your watchlist: a model by its reference number (126610LN), pric
 | `marketplace` | body | string (`com`, `eu`, `co.uk`) | — | Currency of the prices: com (USD), eu (EUR), co.uk (GBP) |
 | `target_price` | body | number | — | Email the owner when the price goes at or below this amount (on the free plan, for the first 5 products with an alert). null removes it. |
 | `interval_minutes` | body | integer (`5`, `30`, `60`, `360`, `720`, `1440`) | — | Minutes between two checks (1440 = daily). Checks faster than daily need a plan or a credit pack: every 60 minutes with a pack or Starter, 30 with Pro, 5 with Business. |
-| `wait` | body | boolean | — | Answer once the first check is done (up to 45 seconds) |
+| `wait` | body | boolean | — | Answer once the first check is done (up to 45 seconds). Counts as a history read (600 per hour). |
 
 ### Python example
 
@@ -677,7 +677,7 @@ Asks for a check right away (1 credit), at most once per 5 minutes; earlier call
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
 | `id` | path | string | ✅ | product_id returned when the product was added |
-| `wait` | query | boolean | — | Answer once the check is done (up to 45 seconds) |
+| `wait` | query | boolean | — | Answer once the check is done (up to 45 seconds). Counts as a history read (600 per hour). |
 
 ### Python example
 
@@ -882,7 +882,7 @@ Example response from the API reference, abridged.
 
 ## Plan and Remaining Credits
 
-Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month, the credits each alert email costs, the days of history you can read and, on the free plan, the API and MCP requests left this month. Not counted as a request. The free plan includes 200 API and MCP requests a month (UTC) and reads the last 30 days of price history; a plan or a credit pack lifts both limits. The Chrome extension's requests and GET /account (get_account), which says how many are left, aren't counted.
+Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month, the credits each alert email costs, the days of history you can read, and the API and MCP requests made this month out of the plan's. Not counted as a request. Requests are counted per calendar month (UTC) and per minute, in the space a key works in, on its owner's plan: 200 and 30 a minute on the free plan, 5,000 and 60 with credit packs, 5,000 and 60 with Starter, 50,000 and 120 with Pro, 500,000 and 300 with Business. Over MCP, each tool call is one request. Every counted answer tells the month's quota in X-RateLimit-Limit, what's left in X-RateLimit-Remaining and when it starts again in X-RateLimit-Reset (Unix seconds). Past the month's requests, the API answers 402 api_limit until the 1st, with the plan that has more; past the minute's, 429 rate_limited with Retry-After (seconds to wait) and the minute's quota in the X-RateLimit headers. A refused request isn't counted. At most 8 requests of an account run at once. GET /account (get_account), which says how many are left, isn't counted, nor are the Chrome extension's own requests on a plan or a credit pack (they count on the free plan); its key counts like any other on the rest of the API and over MCP. The free plan reads the last 30 days of price history; a plan or a credit pack opens all of it.
 
 `GET https://www.watchlog.dev/api/v1/account` · **No credit** · [API reference](https://www.watchlog.dev/docs)
 
@@ -917,6 +917,7 @@ print(data)
 type PlanAndRemainingCredits = {
   plan?: string;
   plan_name?: string;
+  plan_offered_until?: string;
   credits?: number;
   renews_at?: string;
   credits_refill_at?: string;
@@ -929,6 +930,8 @@ type PlanAndRemainingCredits = {
   api_requests_used?: number;
   api_requests_limit?: number;
   api_requests_reset_at?: string;
+  api_requests_per_minute?: number;
+  workspace?: Record<string, unknown>;
   manage_url?: string;
 };
 
@@ -949,6 +952,7 @@ Example response from the API reference, abridged.
 {
   "plan": "basic",
   "plan_name": "Starter",
+  "plan_offered_until": null,
   "credits": 29588,
   "renews_at": "2026-12-01T09:12:44.000Z",
   "credits_refill_at": "2026-12-01T09:12:44.000Z",
@@ -958,9 +962,11 @@ Example response from the API reference, abridged.
   "alert_credits": 10,
   "monthly_credits": 1260,
   "history_days": 730,
-  "api_requests_used": null,
-  "api_requests_limit": null,
-  "api_requests_reset_at": null,
+  "api_requests_used": 1234,
+  "api_requests_limit": 5000,
+  "api_requests_reset_at": "2026-12-01T00:00:00.000Z",
+  "api_requests_per_minute": 60,
+  "workspace": null,
   "manage_url": "https://www.watchlog.dev/app"
 }
 ```
@@ -969,20 +975,23 @@ Example response from the API reference, abridged.
 
 | Field | Type | Description |
 |---|---|---|
-| `plan` | string | Plan id |
-| `plan_name` | string | Display name of the plan |
-| `credits` | integer | Credits left, packs included |
-| `renews_at` | string | Next renewal of a subscription |
+| `plan` | string | Plan id. Null in a team workspace for a role that doesn't see its billing (member, viewer) |
+| `plan_name` | string | Display name of the plan. Null in a team workspace for a role that doesn't see its billing (member, viewer) |
+| `plan_offered_until` | string | When the plan ends, if our team offered it: the account then goes back to the free plan unless the plan is chosen. Null on a plan paid for and on the free plan. |
+| `credits` | integer | Credits left, packs included. Null in a team workspace for a role that doesn't see its billing (member, viewer) |
+| `renews_at` | string | Next renewal of a subscription. Null in a team workspace for a role that doesn't see its billing (member, viewer) |
 | `credits_refill_at` | string | When the monthly credits next come back: every 30 days on the free plan, at the renewal of a monthly plan, every month during a yearly one. Null for a free acco |
 | `products` | integer | Tracked products |
 | `product_limit` | integer | Products the plan allows |
 | `fastest_interval_minutes` | integer | Shortest interval_minutes the account can choose now |
-| `alert_credits` | integer | Credits each alert email costs this account, on top of the check: 20 on the free plan, 10 with credit packs, 10 on Starter, 3 on Pro, 1 on Business. Without eno |
+| `alert_credits` | integer | Credits each alert email costs this account, on top of the check: 60 on the free plan, 20 with credit packs, 10 on Starter, 3 on Pro, 1 on Business. Without eno |
 | `monthly_credits` | integer | Credits the active products use per 30 days at their intervals |
 | `history_days` | integer | Days of price history the account can read: 30 on the free plan, 730 with a plan or a credit pack |
-| `api_requests_used` | integer | API and MCP requests made this month (UTC) on the free plan; null when they aren't counted |
-| `api_requests_limit` | integer | Requests the free plan allows per month (200); null with a plan or a credit pack |
-| `api_requests_reset_at` | string | When the free plan's requests start again; null when they aren't counted |
+| `api_requests_used` | integer | API and MCP requests the space made this month (UTC), refused ones left out |
+| `api_requests_limit` | integer | Requests the plan allows per month: 200 on the free plan, 5,000 with credit packs, 5,000 with Starter, 50,000 with Pro, 500,000 with Business |
+| `api_requests_reset_at` | string | When the month's requests start again: the 1st of next month, 00:00 UTC |
+| `api_requests_per_minute` | integer | Requests the plan allows per minute: past them, 429 rate_limited |
+| `workspace` | object | The team workspace the key works in (its plan, credits and products are the workspace's owner's), or null in your own space: id, name, role (owner, admin, membe |
 | `manage_url` | string | Where to change plan or buy a pack |
 
 ## Code examples in other languages
