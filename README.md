@@ -980,7 +980,7 @@ Example response from the API reference, abridged.
 | `plan_offered_until` | string | When the plan ends, if our team offered it: the account then goes back to the free plan unless the plan is chosen. Null on a plan paid for and on the free plan. |
 | `credits` | integer | Credits left, packs included. Null in a team workspace for a role that doesn't see its billing (member, viewer) |
 | `renews_at` | string | Next renewal of a subscription. Null in a team workspace for a role that doesn't see its billing (member, viewer) |
-| `credits_refill_at` | string | When the monthly credits next come back: every 30 days on the free plan, at the renewal of a monthly plan, every month during a yearly one. Null for a free acco |
+| `credits_refill_at` | string | When the monthly credits next come back: at the renewal of a monthly plan, every month during a yearly one. Null on the free plan, whose credits are given once  |
 | `products` | integer | Tracked products |
 | `product_limit` | integer | Products the plan allows |
 | `fastest_interval_minutes` | integer | Shortest interval_minutes the account can choose now |
